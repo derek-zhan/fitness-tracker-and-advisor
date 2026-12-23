@@ -59,7 +59,7 @@ function displayDate(value:string|null){if(!value)return "First check-in";const 
 function WeightTrend({points}:{points:WeightPoint[]}){if(points.length<2)return null;const min=Math.min(...points.map(point=>point.weight));const max=Math.max(...points.map(point=>point.weight));const spread=Math.max(1,max-min);const plotted=points.map((point,index)=>`${points.length===1?50:index/(points.length-1)*100},${86-(point.weight-min)/spread*72}`).join(" ");return <div className="weight-chart" role="img" aria-label={`Weight trend from ${points[0].weight} to ${points.at(-1)!.weight} pounds`}><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="86" x2="100" y2="86"/><line x1="0" y1="14" x2="100" y2="14"/><polyline points={plotted}/>{points.map((point,index)=>{const [x,y]=plotted.split(" ")[index].split(",");return <circle key={`${point.date}-${index}`} cx={x} cy={y} r="2.2"/>})}</svg><div><span>{displayDate(points[0].date)}</span><span>{displayDate(points.at(-1)!.date)}</span></div></div>}
 
 export default function Home(){
-  const [view,setView]=useState<View>("home");
+  const [view,setView]=useState<View>("import");
   const programId:ProgramId="weekly7";
   const [selectedDay,setSelectedDay]=useState(1);
   const [exerciseIndex,setExerciseIndex]=useState(0);
@@ -76,6 +76,7 @@ export default function Home(){
   const [startedAt,setStartedAt]=useState(0);
   const [duration,setDuration]=useState(0);
   const [googleEmail,setGoogleEmail]=useState("");
+  const [hasForgeFolder,setHasForgeFolder]=useState(false);
   const [authState,setAuthState]=useState<AuthState>("checking");
   const [notice,setNotice]=useState("");
   const [weeklyDays,setWeeklyDays]=useState<WeeklyCatalogDay[]>(()=>WEEKDAYS.map((dayName,index)=>({day:index+1,dayName,available:false,error:"Connect Google to load"})));
@@ -127,14 +128,15 @@ export default function Home(){
   async function refreshConnection(loadAfter=false){
     try{
       const response=await fetch("/api/google/status",{cache:"no-store"});
-      const data=await response.json() as {status?:AuthState;connected?:boolean;email?:string};
+      const data=await response.json() as {status?:AuthState;connected?:boolean;email?:string;hasForgeFolder?:boolean};
       const next=data.status||"disconnected";setAuthState(next);
       if(next==="connected"){
+        const foundForgeFolder=Boolean(data.hasForgeFolder);setHasForgeFolder(foundForgeFolder);setView(foundForgeFolder?"home":"import");
         setGoogleEmail(data.email||"Google connected");
-        if(loadAfter||weeklyState!=="ready")await loadWeeklyCatalog()
+        if(foundForgeFolder&&(loadAfter||weeklyState!=="ready"))await loadWeeklyCatalog();else if(!foundForgeFolder)setWeeklyState("ready")
       }
-      else{setGoogleEmail("");setWeightCheckInState("hidden");setWeeklyState("connect");if(next==="reauthorization_required")setNotice("Reconnect Google to continue.")}
-    }catch{setAuthState("disconnected");setWeightCheckInState("hidden");setWeeklyState("connect")}
+      else{setGoogleEmail("");setHasForgeFolder(false);setView("import");setWeightCheckInState("hidden");setWeeklyState("connect");if(next==="reauthorization_required")setNotice("Reconnect Google to continue.")}
+    }catch{setAuthState("disconnected");setHasForgeFolder(false);setView("import");setWeightCheckInState("hidden");setWeeklyState("connect")}
   }
 
   async function refreshWeightCheckIn(){
@@ -183,7 +185,7 @@ export default function Home(){
   function advanceCheckIn(){const answer=checkInAnswers[checkInStep]?.value.trim();if(!answer){setCheckInError("Add an answer before continuing.");return}if(checkInStep>=checkInAnswers.length-1){void finishCheckIn();return}setCheckInStep(step=>step+1);setCheckInError("")}
   // OAuth return and device status are intentionally handled once on mount.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(()=>{const timeout=window.setTimeout(()=>{const params=new URLSearchParams(window.location.search);if(process.env.NODE_ENV==="development"&&["weekly7","import"].includes(params.get("preview")||"")){setPreviewMode(true);setWeeklyDays(localWeeklyPreview);setWeeklyState("ready");setWeightCheckInState("ready");setAuthState("connected");setGoogleEmail("preview@forge.local");if(params.get("preview")==="import")setView("import");return}const result=params.get("google");if(result){window.history.replaceState({},"","/");if(result!=="connected")setNotice("Google connection was not completed. Please try again.")}void refreshConnection(result==="connected")},0);return()=>window.clearTimeout(timeout)},[]);
+  useEffect(()=>{const timeout=window.setTimeout(()=>{const params=new URLSearchParams(window.location.search);if(process.env.NODE_ENV==="development"&&["weekly7","import"].includes(params.get("preview")||"")){setPreviewMode(true);setWeeklyDays(localWeeklyPreview);setWeeklyState("ready");setWeightCheckInState("ready");setAuthState("connected");setGoogleEmail("preview@forge.local");setHasForgeFolder(params.get("preview")==="weekly7");setView(params.get("preview")==="weekly7"?"home":"import");return}const result=params.get("google");if(result){window.history.replaceState({},"","/");if(result!=="connected")setNotice("Google connection was not completed. Please try again.")}void refreshConnection(result==="connected")},0);return()=>window.clearTimeout(timeout)},[]);
   // Refresh the daily shortcut whenever the connected home screen becomes active again.
   useEffect(()=>{if(authState!=="connected"||view!=="home"||previewMode)return;const refresh=()=>{void refreshWeightCheckIn()};refresh();window.addEventListener("focus",refresh);window.addEventListener("pageshow",refresh);return()=>{window.removeEventListener("focus",refresh);window.removeEventListener("pageshow",refresh)}},[authState,view,previewMode]);
   useEffect(()=>{if(checkInStage!=="questions"||!checkInData)return;localStorage.setItem(checkInDraftKey,JSON.stringify({date:checkInData.date,step:checkInStep,answers:checkInAnswers} satisfies CheckInDraft))},[checkInStage,checkInData,checkInStep,checkInAnswers]);
@@ -193,16 +195,16 @@ export default function Home(){
     event.preventDefault();setImportError("");setImportResult(null);
     if(!importFile){setImportError("Choose a PDF to convert.");return}
     setImportState("saving");
-    if(previewMode){window.setTimeout(()=>{setImportResult({title:"GluteMaxGuy",folderUrl:"#",warnings:["Sunday was saved as a rest day in Plan Notes.","Review exercises with missing starting loads in Google Drive."],createdSheets:["Workout Monday","Workout Tuesday","Workout Wednesday","Workout Thursday","Workout Friday","Workout Saturday"],notesSheet:"Plan Notes"});setImportState("done")},700);return}
+    if(previewMode){window.setTimeout(()=>{setHasForgeFolder(true);setImportResult({title:"GluteMaxGuy",folderUrl:"#",warnings:["Sunday was saved as a rest day in Plan Notes.","Review exercises with missing starting loads in Google Drive."],createdSheets:["Workout Monday","Workout Tuesday","Workout Wednesday","Workout Thursday","Workout Friday","Workout Saturday"],notesSheet:"Plan Notes"});setImportState("done")},700);return}
     try{
       const form=new FormData();form.append("pdf",importFile);
       const response=await fetch("/api/workouts/import",{method:"POST",body:form});
       const data=await response.json() as ImportResult&{error?:string};
       if(!response.ok&&response.status!==207)throw new Error(data.error||"Workout PDF could not be converted");
-      setImportResult(data);setImportState("done");void loadWeeklyCatalog();
+      setHasForgeFolder(true);setImportResult(data);setImportState("done");void loadWeeklyCatalog();
     }catch(error){setImportState("error");setImportError(error instanceof Error?error.message:"Workout PDF could not be converted")}
   }
-  async function disconnect(){await fetch("/api/google/disconnect",{method:"POST"});localStorage.removeItem(workoutDraftKey);localStorage.removeItem(checkInDraftKey);setGoogleEmail("");setWeightDialogOpen(false);setWeightCheckInState("hidden");setCheckInData(null);setCheckInState("idle");setWeeklyDays(WEEKDAYS.map((dayName,index)=>({day:index+1,dayName,available:false,error:"Connect Google to load"})));setWeeklyState("connect");setAuthState("disconnected");setView("home");setNotice("Google disconnected from this device.")}
+  async function disconnect(){await fetch("/api/google/disconnect",{method:"POST"});localStorage.removeItem(workoutDraftKey);localStorage.removeItem(checkInDraftKey);setGoogleEmail("");setHasForgeFolder(false);setWeightDialogOpen(false);setWeightCheckInState("hidden");setCheckInData(null);setCheckInState("idle");setWeeklyDays(WEEKDAYS.map((dayName,index)=>({day:index+1,dayName,available:false,error:"Connect Google to load"})));setWeeklyState("connect");setAuthState("disconnected");setView("import");setNotice("Google disconnected from this device.")}
   function openWeightCheckIn(){setWeightValue("");setWeightError("");setWeightDialogOpen(true)}
   function closeWeightCheckIn(){if(!weightSaving.current)setWeightDialogOpen(false)}
   async function submitWeightCheckIn(event:React.FormEvent<HTMLFormElement>){
@@ -247,7 +249,7 @@ export default function Home(){
   const currentVolume=logs.reduce((sum,item)=>sum+item.load*item.reps,0);const baselineVolume=logs.reduce((sum,item)=>sum+item.baselineLoad*item.reps,0);const volumeChange=baselineVolume?Math.round((currentVolume-baselineVolume)/baselineVolume*100):0;const exerciseVideo=exercise?youtubeEmbedUrl(exercise.videoUrl):undefined;const warmupVideo=workout?youtubeEmbedUrl(workout.warmupVideoUrl):undefined;
 
   return <main className={`site-shell view-${view} program-${programId}`}>
-    <header className="app-header"><button className="wordmark" onClick={()=>setView("home")} aria-label="Go to workout home"><span className="mark" aria-hidden="true"/><span>FORGE</span></button>{view==="workout"?<div className="session-progress"><span>{logs.length}/{totalSets} SETS</span><i><b style={{width:`${progress}%`}}/></i></div>:view==="summary"?<span className="week-pill">WEEK OF {weekLabel().toUpperCase()}</span>:<nav className="top-tabs" aria-label="Forge sections"><button type="button" className={view==="home"?"active":""} aria-current={view==="home"?"page":undefined} onClick={()=>setView("home")}>Workout</button><button type="button" className={view==="import"?"active":""} aria-current={view==="import"?"page":undefined} onClick={()=>setView("import")}>Import PDF</button><button type="button" className={view==="checkin"?"active":""} aria-current={view==="checkin"?"page":undefined} onClick={openCheckIn}>Check-in</button></nav>}<div className="header-actions">{view==="checkin"&&weightCheckInState==="ready"&&<button ref={weightTrigger} type="button" className="weight-checkin-button" onClick={openWeightCheckIn}><span aria-hidden="true">⚖️</span><b>Weight Check-in</b></button>}{view==="checkin"&&checkInData?<a className="sheet-button" href={checkInData.sheetUrl} target="_blank" rel="noreferrer"><span className="sheet-grid">▦</span><span className="sheet-text">Open sheet</span></a>:(view==="home"||view==="workout")&&workout?<a className="sheet-button" href={workout.sheetUrl} target="_blank" rel="noreferrer"><span className="sheet-grid">▦</span><span className="sheet-text">Open sheet</span></a>:null}</div></header>
+    <header className="app-header"><button className="wordmark" onClick={()=>setView(hasForgeFolder?"home":"import")} aria-label="Go to Forge start"><span className="mark" aria-hidden="true"/><span>FORGE</span></button>{view==="workout"?<div className="session-progress"><span>{logs.length}/{totalSets} SETS</span><i><b style={{width:`${progress}%`}}/></i></div>:view==="summary"?<span className="week-pill">WEEK OF {weekLabel().toUpperCase()}</span>:<nav className="top-tabs" aria-label="Forge sections"><button type="button" className={view==="import"?"active":""} aria-current={view==="import"?"page":undefined} onClick={()=>setView("import")}>Import PDF</button><button type="button" className={view==="home"?"active":""} aria-current={view==="home"?"page":undefined} onClick={()=>setView("home")}>Workout</button><button type="button" className={view==="checkin"?"active":""} aria-current={view==="checkin"?"page":undefined} onClick={openCheckIn}>Check-in</button></nav>}<div className="header-actions">{view==="checkin"&&weightCheckInState==="ready"&&<button ref={weightTrigger} type="button" className="weight-checkin-button" onClick={openWeightCheckIn}><span aria-hidden="true">⚖️</span><b>Weight Check-in</b></button>}{view==="checkin"&&checkInData?<a className="sheet-button" href={checkInData.sheetUrl} target="_blank" rel="noreferrer"><span className="sheet-grid">▦</span><span className="sheet-text">Open sheet</span></a>:(view==="home"||view==="workout")&&workout?<a className="sheet-button" href={workout.sheetUrl} target="_blank" rel="noreferrer"><span className="sheet-grid">▦</span><span className="sheet-text">Open sheet</span></a>:null}</div></header>
     {weightDialogOpen&&<div className="weight-modal-backdrop"><button type="button" className="weight-modal-dismiss" aria-label="Close weight check-in" onClick={closeWeightCheckIn}/><div ref={weightDialog} className="weight-modal" role="dialog" aria-modal="true" aria-labelledby="weight-modal-title" aria-describedby="weight-modal-description"><form onSubmit={submitWeightCheckIn}><span className="weight-modal-emoji" aria-hidden="true">⚖️</span><p className="kicker">TODAY&apos;S CHECK-IN</p><h2 id="weight-modal-title">Log your weight</h2><p id="weight-modal-description">Add today’s weight to your Workout Check-in sheet.</p><label htmlFor="weight-value">Weight <small>lb</small></label><input ref={weightInput} id="weight-value" name="weight" type="number" inputMode="decimal" min="0.1" step="0.1" value={weightValue} onChange={event=>setWeightValue(event.target.value)} aria-invalid={Boolean(weightError)} aria-describedby={weightError?"weight-error":undefined} disabled={weightCheckInState==="saving"}/>{weightError&&<p id="weight-error" className="weight-error" role="alert">{weightError}</p>}<div className="weight-modal-actions"><button type="button" className="weight-cancel" onClick={closeWeightCheckIn} disabled={weightCheckInState==="saving"}>Cancel</button><button type="submit" className="weight-save" disabled={weightCheckInState==="saving"}>{weightCheckInState==="saving"?"Saving…":"Save weight"}</button></div></form></div></div>}
     {view!=="home"&&notice&&<div className="notice" role="alert">{notice}</div>}
     {view==="home"&&<section className="home-view">

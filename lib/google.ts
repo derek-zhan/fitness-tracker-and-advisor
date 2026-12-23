@@ -98,6 +98,12 @@ async function forgeDriveFolderId(accessToken:string) {
   return selectForgeFolder(data.files||[]).id;
 }
 
+export async function hasForgeDriveFolder(accessToken:string) {
+  const params=new URLSearchParams({q:forgeFolderQuery(),fields:"files(id)",pageSize:"1"});
+  const data=await googleJson(`https://www.googleapis.com/drive/v3/files?${params.toString()}`,accessToken) as {files?:Array<{id:string}>};
+  return Boolean(data.files?.length);
+}
+
 async function weightCheckInFile(accessToken:string) {
   const folderId=await forgeDriveFolderId(accessToken);
   const query=queryInsideFolder(folderId,`mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false and name = '${WEIGHT_CHECK_IN_SPREADSHEET}'`);

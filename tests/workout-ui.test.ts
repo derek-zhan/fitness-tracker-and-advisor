@@ -61,8 +61,14 @@ test("home highlights the workout matching the visitor's current weekday", async
 
 test("public users can import a PDF into an automatically managed Forge folder", async () => {
   const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const statusRoute = await readFile(new URL("../app/api/google/status/route.ts", import.meta.url), "utf8");
 
   assert.match(source, />Import PDF</);
+  assert.match(source, /useState<View>\("import"\)/);
+  assert.match(source, /setView\(foundForgeFolder\?"home":"import"\)/);
+  assert.ok(source.indexOf(">Import PDF</button>")<source.indexOf(">Workout</button>"));
+  assert.match(statusRoute, /hasForgeDriveFolder\(accessToken\)/);
+  assert.match(statusRoute, /hasForgeFolder/);
   assert.match(source, /accept="application\/pdf,\.pdf"/);
   assert.match(source, /Saved automatically in Google Drive/);
   assert.match(source, /reuses your root Forge folder, or creates it when missing/);

@@ -8,14 +8,14 @@ async function render(path = "/") {
   return worker.fetch(new Request(`http://localhost${path}`, { headers:{ accept:"text/html" } }), { ASSETS:{ fetch:async()=>new Response("Not found",{status:404}) } }, { waitUntil(){}, passThroughOnException(){} });
 }
 
-test("server-renders the Google-only per-device connection experience", async () => {
+test("server-renders PDF import first for a new device", async () => {
   const response=await render();
   assert.equal(response.status,200);
   const html=await response.text();
   assert.match(html,/<title>Forge — Guided Workout Log<\/title>/i);
-  assert.match(html,/Connect this device/);
+  assert.match(html,/Connect before importing/);
   assert.match(html,/Connect Google/);
-  assert.match(html,/YOUR LIVE 7-DAY PROGRAM/);
+  assert.match(html,/PDF TO GOOGLE SHEETS/);
   assert.doesNotMatch(html,/>4 DAYS|>6 DAYS|strength4|glute6/);
   assert.doesNotMatch(html,/Building your site/);
 });
