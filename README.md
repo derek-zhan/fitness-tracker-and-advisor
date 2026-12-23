@@ -19,6 +19,9 @@ Forge turns that same information into a focused workout flow. Google Sheets sta
 - Guides permitted Site visitors through a live seven-day Google Sheets program.
 - Shows the private four-day strength and six-day glute programs only when the connected account is `zhanhangsky@gmail.com`; their Sheet IDs are delivered by an owner-guarded server endpoint and never embedded in the public client.
 - Finds `Workout Monday` through `Workout Sunday` in Google Drive and reads each latest `Week N` tab dynamically.
+- Converts a public user's workout PDF into a seven-day Forge plan and stores the source PDF, Plan Notes, and generated workout-day Sheets in a named Google Drive folder.
+- Reuses the root `Forge` folder automatically or creates it when missing; rest and cardio days remain in Plan Notes instead of becoming workout Sheets.
+- Publishes incomplete conversions with visible review warnings so the user can finish or correct the plan directly in Google Drive.
 - Starts sheet-driven sessions with the linked warm-up video, then shows each exercise’s linked YouTube demonstration and coaching cue.
 - Records reps and load with large, phone-friendly controls, then saves cardio completion and session notes.
 - Saves every set directly to the connected Google Sheet.
@@ -61,15 +64,17 @@ npm install
 npm run dev
 ```
 
-Forge expects these runtime values for its Google connection:
+Forge expects these runtime values for its Google connection and PDF conversion:
 
 ```text
 GOOGLE_CLIENT_ID
 GOOGLE_CLIENT_SECRET
 GOOGLE_TOKEN_ENCRYPTION_KEY
+OPENAI_API_KEY
+OPENAI_WORKOUT_IMPORT_MODEL
 ```
 
-The encryption key must be a base64-encoded AES key. The Google OAuth client also needs the app's `/api/google/callback` URL registered as an authorized redirect URI. Production access is managed through the Site's visitor permissions.
+The encryption key must be a base64-encoded AES key. `OPENAI_WORKOUT_IMPORT_MODEL` defaults to `gpt-6.3-astra`. The Google OAuth client also needs the app's `/api/google/callback` URL registered as an authorized redirect URI. Production access is managed through the Site's visitor permissions.
 
 ## Useful commands
 
@@ -83,4 +88,4 @@ npm run db:generate  # Generate migrations after schema changes
 
 ## Privacy
 
-Forge uses Google access only to identify the connected account and read or update its workout spreadsheets. Each browser connects separately using an HttpOnly device cookie; Google authorization tokens are encrypted in server-side storage and never placed in browser storage. See the [privacy policy](https://forge-workout-log.z-hangtian.chatgpt.site/privacy) for details.
+Forge uses Google access only to identify the connected account and read, create, or update its workout files. PDF imports are sent to OpenAI for structured workout extraction, while the original PDF and generated results are stored in the user's Google Drive. Each browser connects separately using an HttpOnly device cookie; Google authorization tokens are encrypted in server-side storage and never placed in browser storage. See the [privacy policy](https://forge-workout-log.z-hangtian.chatgpt.site/privacy) for details.

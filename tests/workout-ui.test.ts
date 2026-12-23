@@ -58,3 +58,16 @@ test("home highlights the workout matching the visitor's current weekday", async
   assert.doesNotMatch(source, /isToday\?"TODAY"/);
   assert.match(styles, /\.program-weekly7 \.day-card\.current-day\{/);
 });
+
+test("public users can import a PDF into an automatically managed Forge folder", async () => {
+  const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+
+  assert.match(source, />Import PDF</);
+  assert.match(source, /accept="application\/pdf,\.pdf"/);
+  assert.match(source, /Saved automatically in Google Drive/);
+  assert.match(source, /reuses your root Forge folder, or creates it when missing/);
+  assert.doesNotMatch(source, /Google Picker/);
+  assert.match(source, /fetch\("\/api\/workouts\/import"/);
+  assert.match(source, /Open workout folder/);
+  assert.match(source, /warnings\.slice\(0,8\)/);
+});

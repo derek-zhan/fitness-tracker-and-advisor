@@ -210,12 +210,38 @@ export async function saveCheckIn(accessToken:string,date:string,submittedAnswer
   return readCheckInExperience(accessToken,date);
 }
 
-export async function listWeeklyWorkoutFiles(accessToken:string) {
+export async function listWorkoutPlanFolders(accessToken:string) {
   const folderId=await forgeDriveFolderId(accessToken);
-  const query = queryInsideFolder(folderId,"mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false and name contains 'Workout'");
+  const planQuery=queryInsideFolder(folderId,"mimeType = 'application/vnd.google-apps.folder' and trashed = false and appProperties has { key='forgeWorkoutPlan' and value='true' }");
+  const planParams=new URLSearchParams({q:planQuery,fields:"files(id,name,modifiedTime,webViewLink)",pageSize:"100",orderBy:"modifiedTime desc"});
+  const plans=await googleJson(`https://www.googleapis.com/drive/v3/files?${planParams.toString()}`,accessToken) as {files?:Array<{id:string;name:string;modifiedTime?:string;webViewLink?:string}>};
+  return [{id:folderId,name:"Legacy Forge workouts",legacy:true},...(plans.files||[]).map(plan=>({...plan,legacy:false}))];
+}
+
+export async function listWeeklyWorkoutFiles(accessToken:string) {
+  const plans=await listWorkoutPlanFolders(accessToken);
+  const workoutFolderId=plans.find(plan=>!plan.legacy)?.id||plans[0].id;
+  const query = queryInsideFolder(workoutFolderId,"mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false and name contains 'Workout'");
   const params = new URLSearchParams({ q:query, fields:"files(id,name,webViewLink,modifiedTime)", pageSize:"100", orderBy:"modifiedTime desc" });
   const data = await googleJson(`https://www.googleapis.com/drive/v3/files?${params.toString()}`,accessToken) as {files?:WeeklyFile[]};
   return data.files || [];
+}
+
+async function importedWeekForToday(accessToken:string,spreadsheetId:string,metadata:Awaited<ReturnType<typeof weeklySheetMetadata>>) {
+  if(!(metadata.sheets||[]).some(sheet=>sheet.properties?.title==="Forge Plan"))return undefined;
+  const range=encodeURIComponent("'Forge Plan'!A1:B10");
+  const data=await googleJson(`${sheetApi(spreadsheetId,`/values/${range}`)}?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE`,accessToken) as {values?:unknown[][]};
+  const values=new Map((data.values||[]).map(row=>[String(row[0]??"").trim().toLowerCase(),row[1]]));
+  const totalWeeks=Math.max(1,Number(values.get("total weeks"))||1);
+  const startDate=String(values.get("start date")||"");
+  let number=1;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(startDate)){
+    const start=Date.parse(`${startDate}T12:00:00Z`);
+    const todayKey=new Date().toLocaleDateString("en-CA",{timeZone:"America/Toronto"});
+    const today=Date.parse(`${todayKey}T12:00:00Z`);
+    number=Math.min(totalWeeks,Math.max(1,Math.floor((today-start)/(7*86400000))+1));
+  }
+  return (metadata.sheets||[]).map(sheet=>({title:sheet.properties?.title||"",sheetId:sheet.properties?.sheetId,index:sheet.properties?.index||0})).find(sheet=>sheet.title.toLowerCase()===`week ${number}`&&sheet.sheetId!==undefined);
 }
 
 async function weeklySheetMetadata(accessToken:string,spreadsheetId:string) {
@@ -240,7 +266,7 @@ async function parseWeeklyFile(accessToken:string,file:WeeklyFile,day:number,she
   const dayName = WEEKDAYS[day-1];
   if (!dayName) throw new Error("Invalid weekday");
   const metadata = await weeklySheetMetadata(accessToken,file.id);
-  const week = sheetTab ? (metadata.sheets || []).map(sheet => ({ title:sheet.properties?.title || "", sheetId:sheet.properties?.sheetId })).find(sheet => sheet.title === sheetTab) : latestWeek(metadata);
+  const week = sheetTab ? (metadata.sheets || []).map(sheet => ({ title:sheet.properties?.title || "", sheetId:sheet.properties?.sheetId, index:sheet.properties?.index||0 })).find(sheet => sheet.title === sheetTab) : await importedWeekForToday(accessToken,file.id,metadata)||latestWeek(metadata);
   if (!week?.title) throw new Error(sheetTab ? `${sheetTab} was not found` : "No Week tab found");
   const rows = await readWeeklySheetRows(accessToken,file.id,week.title);
   const workout = parseWeeklyWorkout({ day, dayName, sheetId:file.id, sheetUrl:file.webViewLink || `https://docs.google.com/spreadsheets/d/${file.id}/edit`, sheetTab:week.title, rows });
@@ -295,17 +321,19 @@ export async function writeWeeklyWorkoutDate(accessToken:string,spreadsheetId:st
   ]})});
 }
 
-export async function createWeeklyWorkout(accessToken:string,day:number,date:Date) {
-  const files=await listWeeklyWorkoutFiles(accessToken);
-  const file=fileForDay(files,day);
+export async function createWeeklyWorkout(accessToken:string,day:number,date:Date,preferredSheetId?:string) {
+  const files=preferredSheetId?[]:await listWeeklyWorkoutFiles(accessToken);
+  const preferredMetadata=preferredSheetId?await weeklySheetMetadata(accessToken,preferredSheetId):undefined;
+  const file=preferredSheetId?{id:preferredSheetId,name:preferredMetadata?.properties?.title||`Workout ${WEEKDAYS[day-1]}`,webViewLink:`https://docs.google.com/spreadsheets/d/${preferredSheetId}/edit`}:fileForDay(files,day);
   if (!file) throw new Error(`${WEEKDAYS[day-1]} workout sheet was not found`);
   const parsed=await parseWeeklyFile(accessToken,file,day);
-  const current=latestWeek(parsed.metadata);
+  const current=parsed.week;
   if (!current) throw new Error("No Week tab found");
   const title=nextWeeklyWorkoutTab(parsed.workout.sheetTab,parsed.workout.previousDate);
   if (!title) throw new Error("The next Week tab could not be determined");
   const reuseBlankWeekOne=title===current.title;
-  if (!reuseBlankWeekOne) await googleJson(`${sheetApi(file.id,":batchUpdate")}`,accessToken,{method:"POST",body:JSON.stringify({requests:[{duplicateSheet:{sourceSheetId:current.sheetId,insertSheetIndex:current.index+1,newSheetName:title}}]})});
+  const existingTarget=(parsed.metadata.sheets||[]).map(sheet=>({title:sheet.properties?.title||"",sheetId:sheet.properties?.sheetId,index:sheet.properties?.index||0})).find(sheet=>sheet.title===title);
+  if (!reuseBlankWeekOne&&!existingTarget) await googleJson(`${sheetApi(file.id,":batchUpdate")}`,accessToken,{method:"POST",body:JSON.stringify({requests:[{duplicateSheet:{sourceSheetId:current.sheetId,insertSheetIndex:(current.index||0)+1,newSheetName:title}}]})});
   await writeWeeklyWorkoutDate(accessToken,file.id,title,date);
   const previousSets=reuseBlankWeekOne?[]:readPreviousWeeklySets(parsed.workout,parsed.rows);
   const ranges=parsed.workout.exercises.map(exercise => `${quotedSheet(title)}!${parsed.workout.repsColumn}${exercise.sheetRow}:${parsed.workout.commentsColumn}${exercise.sheetRow+MAX_SETS_PER_EXERCISE-1}`);

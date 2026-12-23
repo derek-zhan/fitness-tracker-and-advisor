@@ -20,10 +20,11 @@ test("server-renders the Google-only per-device connection experience", async ()
   assert.doesNotMatch(html,/Building your site/);
 });
 
-test("privacy policy describes weekday file discovery", async () => {
+test("privacy policy describes Google Drive and PDF conversion", async () => {
   const response=await render("/privacy");
   assert.equal(response.status,200);
   const html=await response.text();
-  assert.match(html,/Workout Monday through Workout Sunday/);
-  assert.match(html,/read-only access to spreadsheet file names/i);
+  assert.match(html,/save source workout PDFs/i);
+  assert.match(html,/sends that document to OpenAI/i);
+  assert.match(html,/remain in your Google Drive until you delete them/i);
 });
