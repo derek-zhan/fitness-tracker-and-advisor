@@ -39,3 +39,15 @@ test("device cookie remains server-only and OAuth state is device-bound", async 
   assert.match(callback, /isApprovedAccount\(email\)/);
   assert.match(callback, /email !== state.expectedEmail/);
 });
+
+test("Owner is the last tab and access management requires the server owner flag", async () => {
+  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const status = await readFile(new URL("../app/api/google/status/route.ts", import.meta.url), "utf8");
+  const access = await readFile(new URL("../app/api/access/route.ts", import.meta.url), "utf8");
+  assert.match(page, />Check-in<\/button>\s*\{owner && <button[^]*?>Owner<\/button>\}\s*<\/nav>/);
+  assert.match(page, /owner && view==="owner" && <AccessManager/);
+  assert.doesNotMatch(page, /setOwner\(true\)/);
+  assert.match(status, /personalPrograms:isOwnerGoogleEmail\(result.connection.email\)/);
+  assert.match(access, /!isOwnerGoogleEmail\(connection.email\)/);
+  assert.match(access, /!email \|\| isOwnerGoogleEmail\(email\)/);
+});

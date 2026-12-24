@@ -1,33 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-export function AccessManager({ preview }: { preview: boolean }) {
-  const [accounts, setAccounts] = useState<string[]>([]);
+async function accountsRequest(method: "GET" | "POST" | "DELETE", email?: string) {
+  const response = await fetch("/api/access", {
+    method, cache: "no-store",
+    headers: { "content-type": "application/json" },
+    body: email ? JSON.stringify({ email }) : undefined,
+  });
+  const data = await response.json() as { accounts?: string[]; error?: string };
+  if (!response.ok || !data.accounts) throw new Error(data.error || "Could not load approved accounts.");
+  return data.accounts;
+}
+
+export function AccessManager({ ownerEmail }: { ownerEmail: string }) {
+  const [accounts, setAccounts] = useState<string[] | null>(null);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [loaded, setLoaded] = useState(false);
+  const [message, setMessage] = useState("");
 
-  async function update(method: "GET" | "POST" | "DELETE", address?: string) {
-    setBusy(true);
+  useEffect(() => {
+    let active = true;
+    accountsRequest("GET").then(
+      rows => { if (active) setAccounts(rows); },
+      () => { if (active) setError("Could not load accounts. Reopen the Owner tab to retry."); },
+    );
+    return () => { active = false; };
+  }, []);
+
+  async function update(method: "POST" | "DELETE", address: string) {
+    setMessage("");
     setError("");
+    if (method === "POST" && (address === ownerEmail || accounts?.includes(address))) {
+      setError("This account already has access.");
+      return;
+    }
+    setBusy(true);
     try {
-      if (preview) {
-        const entry = address?.trim().toLowerCase();
-        if (entry) setAccounts(old => method === "POST" ? [...new Set([...old, entry])] : old.filter(item => item !== entry));
-      } else {
-        const response = await fetch("/api/access", {
-          method, cache: "no-store",
-          headers: { "content-type": "application/json" },
-          body: address ? JSON.stringify({ email: address }) : undefined,
-        });
-        const data = await response.json() as { accounts?: string[]; error?: string };
-        if (!response.ok || !data.accounts) throw new Error(data.error || "Could not load access settings.");
-        setAccounts(data.accounts);
-      }
+      setAccounts(await accountsRequest(method, address));
       if (method === "POST") setEmail("");
-      setLoaded(true);
+      setMessage(method === "POST" ? "Added " + address : "Deleted " + address + " and disconnected all their devices.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update access.");
     } finally {
@@ -35,23 +48,24 @@ export function AccessManager({ preview }: { preview: boolean }) {
     }
   }
 
-  return <details className="access-panel" onToggle={event => {
-    if (event.currentTarget.open && !busy && !loaded) void update("GET");
-  }}>
-    <summary>Manage access</summary>
-    <p>{preview ? "Local demo only. Changes reset on reload." : "Only approved Google accounts can connect. Site invitations are managed separately."}</p>
-    <form onSubmit={event => { event.preventDefault(); void update("POST", email); }}>
+  return <section className="access-panel" aria-labelledby="access-heading">
+    <p className="kicker">OWNER</p>
+    <h1 id="access-heading">Manage access</h1>
+    <p className="owner-record">Signed in as {ownerEmail}</p>
+    <p>Add an approved Google account to let someone connect to Forge. This won’t send an invitation.</p>
+    <form onSubmit={event => { event.preventDefault(); void update("POST", email.trim().toLowerCase()); }}>
       <input aria-label="Google email address" type="email" required maxLength={254} placeholder="name@example.com"
-        value={email} onChange={event => setEmail(event.target.value)} disabled={busy} />
-      <button disabled={busy || !loaded}>Add account</button>
+        value={email} onChange={event => setEmail(event.target.value)} disabled={busy || !accounts} />
+      <button disabled={busy || !accounts}>Add email</button>
     </form>
     {error && <p role="alert">{error}</p>}
-    {busy && <p role="status">Updating…</p>}
-    {loaded && accounts.length === 0 && <p>Only your owner account has access.</p>}
-    {accounts.map(address => <div key={address}><span>{address}</span>
-      <button disabled={busy} onClick={() => {
-        if (window.confirm("Remove " + address + " and disconnect all their devices?")) void update("DELETE", address);
-      }}>Remove</button>
+    <p role="status">{busy ? "Updating…" : !accounts && !error ? "Loading accounts…" : message}</p>
+    {accounts && <h2>Approved guests ({accounts.length})</h2>}
+    {accounts?.length === 0 && <p>Only your owner account has access.</p>}
+    {accounts?.map(address => <div key={address}><span>{address}</span>
+      <button disabled={busy} aria-label={"Delete " + address} onClick={() => {
+        if (window.confirm("Delete " + address + " from approved guests and disconnect all their devices?")) void update("DELETE", address);
+      }}>Delete</button>
     </div>)}
-  </details>;
+  </section>;
 }

@@ -228,7 +228,16 @@
 .sign-in p:not(.kicker),.access-panel p{color:#c4b7b7;line-height:1.6;margin:16px 0}
 .sign-in .primary-action{margin-top:12px;text-decoration:none}
 .access-panel{margin:16px auto;color:#eee;font-size:14px}
-.access-panel summary{cursor:pointer;color:#ff8787;text-align:right;padding:10px 0}
+.access-panel h1{margin:12px 0;font:800 clamp(30px,5vw,48px)/1.1 Manrope,sans-serif;letter-spacing:-.04em}
+.access-panel h2{margin:32px 0 10px;font-size:17px}
+.access-panel .owner-record{color:#eee;overflow-wrap:anywhere}
+.access-panel button:disabled{opacity:.55;cursor:default}
+@media(max-width:860px){
+  .site-shell .app-header[data-owner]:has(.top-tabs){display:grid;grid-template-columns:1fr auto;gap:7px;height:auto;padding:10px 0}
+  .app-header[data-owner] .top-tabs{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:1.2fr 1fr 1fr .85fr}
+  .app-header[data-owner] .top-tabs button{min-width:0;padding:10px 0;font-size:clamp(10px,2.9vw,13px)}
+  .app-header[data-owner]:has(.top-tabs) .wordmark>span:last-child{display:inline}
+}
 .access-panel form,.access-panel>div{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .access-panel input,.access-panel button{font:inherit;color:inherit;background:#191919;border:1px solid #544545;padding:12px;border-radius:10px}
 .access-panel input{flex:1;min-width:0;font-size:16px}
