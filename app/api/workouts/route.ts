@@ -68,7 +68,7 @@ export async function POST(request: Request) {
         const previousSets=weeklySource?await readPreviousWeeklyWorkoutSets(accessToken,weeklySource.workout):activeSession.workoutDay<=100?await readPreviousWeekWorkoutSets(accessToken,activeSession.sourceSheetId,activeSession.sheetTab!,exerciseSets[resumedDay]||[]):[];
         return Response.json({sessionId:activeSession.id,workoutDay:activeSession.workoutDay,workoutDate:activeSession.workoutDate,sets:savedSets,previousSets,workout:weeklySource?.workout,resumed:true});
       }
-      const weeklyWorkout=isWeekly?await createWeeklyWorkout(accessToken,payload.day,new Date(payload.date)):null;
+      const weeklyWorkout=isWeekly?await createWeeklyWorkout(accessToken,payload.day,new Date(payload.date),sourceSheetId):null;
       const workoutWeek=!isWeekly&&!isGlute?await createWorkoutWeek(accessToken,sourceSheetId,new Date(payload.date),exerciseSets[payload.day]||[]):null;
       const sheetTab=isWeekly?weeklyWorkout!.workout.sheetTab:isGlute?await ensureWorkoutLogSheet(accessToken,sourceSheetId):workoutWeek!.sheetTab;
       const sessionId = crypto.randomUUID();
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
       if (!await sheetTabExists(accessToken, session.sourceSheetId, sheetTab)) {
         const resumedDay=session.workoutDay>200?session.workoutDay-200:session.workoutDay>100?session.workoutDay-100:session.workoutDay;
         const exerciseSets:Record<number,number[]>={1:[4,4,3,4,3,3,3],2:[4,4,3,4,3],3:[4,4,4,4,4,3,3],4:[4,3,4,3,3]};
-        sheetTab=session.workoutDay>200?(await createWeeklyWorkout(accessToken,resumedDay,new Date(session.workoutDate))).workout.sheetTab:session.workoutDay>100?await ensureWorkoutLogSheet(accessToken,session.sourceSheetId):(await createWorkoutWeek(accessToken,session.sourceSheetId,new Date(session.workoutDate),exerciseSets[resumedDay]||[])).sheetTab;
+        sheetTab=session.workoutDay>200?(await createWeeklyWorkout(accessToken,resumedDay,new Date(session.workoutDate),session.sourceSheetId)).workout.sheetTab:session.workoutDay>100?await ensureWorkoutLogSheet(accessToken,session.sourceSheetId):(await createWorkoutWeek(accessToken,session.sourceSheetId,new Date(session.workoutDate),exerciseSets[resumedDay]||[])).sheetTab;
         await db.update(workoutSessions).set({ sheetTab }).where(eq(workoutSessions.id,session.id));
       }
       if (session.workoutDay>200) {
