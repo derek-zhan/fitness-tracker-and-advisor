@@ -293,3 +293,21 @@
   .site-shell.section-shell :is(.import-heading>p:last-child,.hero-copy-block .intro,.checkin-heading>p:last-child,.access-panel>p:not(.kicker)){margin:0 0 8px;font-size:14px;line-height:1.4}
   .section-shell .site-footer{padding:8px 0 max(8px,env(safe-area-inset-bottom));font-size:11px}
 }
+
+/* Center the shared content column; keep data rows and forms left-aligned. */
+html{scrollbar-gutter:stable both-edges}
+.site-shell.section-shell{max-width:920px;width:100%;margin-inline:auto}
+.section-shell .section-account{width:100%;max-width:none}
+.section-shell .section-account button{margin-left:auto}
+.section-shell :is(.import-view,.home-view,.checkin-view,.access-panel){width:100%;max-width:none;margin-inline:auto}
+.section-shell :is(.import-heading,.checkin-heading){margin-inline:auto;text-align:center}
+.section-shell :is(.import-heading,.checkin-heading)>p:last-child{margin-inline:auto}
+.section-shell .hero-copy-block{display:block;text-align:center}
+.section-shell .hero-copy-block .intro{margin-inline:auto}
+.section-shell .hero-kicker-row{justify-content:center;flex-wrap:wrap}
+.section-shell .access-panel>.kicker,.section-shell .access-panel>h1{text-align:center}
+.section-shell :is(.import-card,.import-result){margin-inline:auto}
+@media(max-width:760px){
+  .section-shell .section-account button{margin-left:0}
+  .site-shell.section-shell :is(.import-heading>p:last-child,.hero-copy-block .intro,.checkin-heading>p:last-child){margin-inline:auto}
+}

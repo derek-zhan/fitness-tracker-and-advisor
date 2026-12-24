@@ -57,14 +57,16 @@ Forge turns that same information into a focused workout flow. Google Sheets sta
 - Node.js 22.13 or newer
 - A Google OAuth client with Google Sheets access
 
-Install the dependencies and start the development site:
+Install the dependencies and start the lightweight local UI preview:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Forge expects these runtime values for its Google connection and PDF conversion:
+Open the localhost URL printed by Vite. The preview uses sample data, the actual Forge UI and CSS, and mock API responses. It does not need secrets, connect to Google, or start Cloudflare. Use `?preview=weekly7&owner=1` to start on the Workout tab, or `?device=iphone17pro` for a 402px-wide phone viewport.
+
+For real backend integration development, run `npm run dev:worker`. Forge expects these runtime values for its Google connection and PDF conversion:
 
 ```text
 GOOGLE_CLIENT_ID
@@ -81,7 +83,8 @@ Forge first requests identity and verified email. Only approved accounts proceed
 ## Useful commands
 
 ```bash
-npm run dev          # Start the local site
+npm run dev          # Start the local UI-only preview
+npm run dev:worker   # Start the full Cloudflare development runtime
 npm run build        # Create a production build
 npm test             # Build and run the rendered-page tests
 npm run lint         # Check the codebase

@@ -40,7 +40,7 @@ test("home offers a labeled daily weight check-in dialog", async () => {
   const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
 
   assert.match(source, />⚖️<\/span><b>Weight Check-in<\/b>/);
-  assert.match(source, /className="hero-kicker-row"[^]*YOUR LIVE 7-DAY PROGRAM[^]*Weight Check-in/);
+  assert.match(source, /className="hero-kicker-row"[^]*WORKOUT PLAN[^]*Weight Check-in/);
   assert.match(source, /view==="checkin"&&weightCheckInState==="ready"/);
   assert.doesNotMatch(source, /\(view==="home"\|\|view==="checkin"\)&&weightCheckInState==="ready"/);
   assert.match(source, /role="dialog" aria-modal="true"/);
@@ -81,8 +81,8 @@ test("approved users can import a PDF into an automatically managed Forge folder
   assert.match(statusRoute, /hasForgeDriveFolder\(accessToken\)/);
   assert.match(statusRoute, /hasForgeFolder/);
   assert.match(source, /accept="application\/pdf,\.pdf"/);
-  assert.match(source, /Saved automatically in Google Drive/);
-  assert.match(source, /reuses your root Forge folder, or creates it when missing/);
+  assert.match(source, /Saved to Google Drive/);
+  assert.match(source, /Forge \/ workout folder · created automatically/);
   assert.doesNotMatch(source, /Google Picker/);
   assert.match(source, /protectedFetch\("\/api\/workouts\/import"/);
   assert.match(source, /Open workout folder/);
@@ -107,6 +107,8 @@ test("all four tabs use one stable header, account row and content start",async(
   assert.match(source,/function selectSection\(next:SectionView\)\{\s*window.scrollTo\(0,0\)/);
   assert.match(styles,/\.section-shell \.top-tabs\{margin:8px 0 0\}/);
   assert.match(styles,/\.section-shell \.mark\{width:30px;height:30px\}/);
+  assert.match(styles,/html\{scrollbar-gutter:stable both-edges\}/);
+  assert.match(styles,/\.site-shell\.section-shell\{max-width:920px;width:100%;margin-inline:auto\}/);
   assert.doesNotMatch(styles,/\.view-(?:home|import|checkin|owner) \.app-header\{/);
   assert.doesNotMatch(styles,/\.view-(?:home|import|checkin|owner) \.top-tabs\{/);
 });
