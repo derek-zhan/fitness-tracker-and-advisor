@@ -124,3 +124,16 @@ test("workout results preserve the metrics and actions in a compact mobile layou
   assert.match(styles,/\.view-summary \.summary-actions \.primary-action\{min-height:48px/);
   assert.doesNotMatch(styles,/\.view-summary[^{}]*\{[^}]*overflow:hidden/);
 });
+
+test("rest timer lives in the workout header and can be shortened without blocking exercise navigation",async()=>{
+  const source=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const styles=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
+  assert.match(source,/<header className="app-header"[^]*className="header-rest-timer"[^]*<\/header>/);
+  assert.match(source,/onClick=\{\(\)=>shortenRest\(30\)\}/);
+  assert.match(source,/onClick=\{\(\)=>shortenRest\(60\)\}/);
+  assert.match(source,/restEndsAt.current=Math.min\(restEndsAt.current,now\+seconds\*1000\)/);
+  assert.doesNotMatch(source,/className="timer-sheet"|window.alert\("Rest complete/);
+  assert.doesNotMatch(styles,/\.header-rest-timer[^{}]*\{[^}]*position:(fixed|absolute)/);
+  assert.match(styles,/\.header-rest-timer button\{[^}]*min-height:44px/);
+  assert.match(source,/function goToExercise\(index:number[^]*?selectSet\(targetSet,index,sessionLogs\)/);
+});
