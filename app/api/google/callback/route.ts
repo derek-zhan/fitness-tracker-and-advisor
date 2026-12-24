@@ -1,7 +1,10 @@
+import { isApprovedAccount } from "../../../../lib/approved-accounts";
+import { beginAuthorization } from "../../../../lib/google-authorization";
+import { hasWorkoutScopes } from "../../../../lib/google-access";
 import { eq } from "drizzle-orm";
 import { getDb } from "../../../../db";
 import { googleConnections, googleOauthStates } from "../../../../db/schema";
-import { deviceCookie, deviceIdFromRequest, hashDeviceId } from "../../../../lib/device-auth";
+import { deviceCookie, deviceIdFromRequest, hashDeviceId, newDeviceId } from "../../../../lib/device-auth";
 import { encryptToken, googleClientId, googleClientSecret } from "../../../../lib/google";
 
 function redirect(url: URL, result: string, cookie?: string) {
@@ -24,13 +27,25 @@ export async function GET(request: Request) {
     method:"POST", headers:{ "content-type":"application/x-www-form-urlencoded" },
     body:new URLSearchParams({ code, client_id:googleClientId(), client_secret:googleClientSecret(), redirect_uri:`${url.origin}/api/google/callback`, grant_type:"authorization_code", code_verifier:state.codeVerifier }),
   });
-  const tokens = await tokenResponse.json() as { access_token?:string; refresh_token?:string };
-  if (!tokenResponse.ok || !tokens.refresh_token || !tokens.access_token) return redirect(url, "failed");
+  const tokens = await tokenResponse.json() as { access_token?:string; scope?:string; refresh_token?:string };
+  if (!tokenResponse.ok || !tokens.access_token) return redirect(url, "failed");
   const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers:{ authorization:`Bearer ${tokens.access_token}` } });
   if (!profileResponse.ok) return redirect(url, "failed");
   const profile = await profileResponse.json() as { email?:string; email_verified?:boolean };
   const email = profile.email?.trim().toLowerCase();
   if (!email || profile.email_verified !== true) return redirect(url, "failed");
+  if (!await isApprovedAccount(email)) return redirect(url, "not_allowed");
+  if (!state.expectedEmail) {
+    const [previous] = await db.select({email:googleConnections.email}).from(googleConnections)
+      .where(eq(googleConnections.deviceIdHash, state.deviceIdHash)).limit(1);
+    if (previous && previous.email !== email) {
+      await db.delete(googleConnections).where(eq(googleConnections.deviceIdHash, state.deviceIdHash));
+      return beginAuthorization(url, newDeviceId(), state.workoutDay, email);
+    }
+    return beginAuthorization(url, deviceId, state.workoutDay, email);
+  }
+  if (email !== state.expectedEmail) return redirect(url, "mismatch");
+  if (!tokens.refresh_token || !hasWorkoutScopes(tokens.scope)) return redirect(url, "permissions");
   const encryptedRefreshToken = await encryptToken(tokens.refresh_token);
   await db.insert(googleConnections).values({ deviceIdHash:state.deviceIdHash, email, encryptedRefreshToken }).onConflictDoUpdate({
     target:googleConnections.deviceIdHash,

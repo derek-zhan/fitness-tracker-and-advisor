@@ -28,6 +28,7 @@ export const googleOauthStates = sqliteTable("google_device_oauth_states", {
   state: text("state").primaryKey(),
   deviceIdHash: text("device_id_hash").notNull(),
   codeVerifier: text("code_verifier").notNull(),
+  expectedEmail: text("expected_email"),
   workoutDay: integer("workout_day").notNull(),
   expiresAt: integer("expires_at").notNull(),
 });
@@ -41,4 +42,8 @@ export const workoutSets = sqliteTable("workout_sets", {
   reps: integer("reps").notNull(),
   load: real("load").notNull().default(0),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const approvedGoogleAccounts = sqliteTable("approved_google_accounts", {
+  email: text("email").primaryKey(),
 });
