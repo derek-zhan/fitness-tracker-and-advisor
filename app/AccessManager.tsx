@@ -51,8 +51,7 @@ export function AccessManager({ ownerEmail }: { ownerEmail: string }) {
   return <section className="access-panel" aria-labelledby="access-heading">
     <p className="kicker">OWNER</p>
     <h1 id="access-heading">Manage access</h1>
-    <p className="owner-record">Signed in as {ownerEmail}</p>
-    <p>Add an approved Google account to let someone connect to Forge. This won’t send an invitation.</p>
+    <p>Add approved Google accounts. No invitation is sent.</p>
     <form onSubmit={event => { event.preventDefault(); void update("POST", email.trim().toLowerCase()); }}>
       <input aria-label="Google email address" type="email" required maxLength={254} placeholder="name@example.com"
         value={email} onChange={event => setEmail(event.target.value)} disabled={busy || !accounts} />
