@@ -72,10 +72,10 @@ test("approved users can import a PDF into an automatically managed Forge folder
   const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const statusRoute = await readFile(new URL("../app/api/google/status/route.ts", import.meta.url), "utf8");
 
-  assert.match(source, />Import PDF</);
+  assert.match(source, />Import<\/button>/);
   assert.match(source, /useState<View>\("import"\)/);
   assert.match(source, /setView\(foundForgeFolder\?"home":"import"\)/);
-  assert.ok(source.indexOf(">Import PDF</button>")<source.indexOf(">Workout</button>"));
+  assert.ok(source.indexOf(">Import</button>")<source.indexOf(">Workout</button>"));
   assert.match(statusRoute, /hasForgeDriveFolder\(accessToken\)/);
   assert.match(statusRoute, /hasForgeFolder/);
   assert.match(source, /accept="application\/pdf,\.pdf"/);
