@@ -234,3 +234,4 @@
 .access-panel input{flex:1;min-width:0;font-size:16px}
 .access-panel button{cursor:pointer;color:#ff9292;flex-shrink:0}
 .access-panel [role=alert],.sign-in [role=alert]{color:#ff9292}
+.legal-card section p + p{margin-top:14px}
