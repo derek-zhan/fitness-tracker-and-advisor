@@ -18,3 +18,8 @@ Keep track of my progress from my google sheet and F45 workout emails
 - Wait for the deployment to succeed and report the live Site URL. Do not stop after the GitHub merge or assume GitHub automatically deploys Sites.
 - After a successful merge and Site deployment, delete the completed feature branch locally and remotely.
 - Skip deployment only when the user explicitly asks to keep the change local, leave it unmerged, or not publish it.
+
+## Efficient modification workflow
+
+- Finish and batch the requested modifications before running the full workflow. During implementation, inspect only the relevant files and use focused checks when needed; do not repeatedly run full builds, broad tests, or preview setup for each small edit.
+- Once the requested changes are complete, run targeted validation and show the local test Site for review. After explicit approval, run the full merge/build/publish workflow once for the finalized change set. Preserve the existing approval and release requirements.
