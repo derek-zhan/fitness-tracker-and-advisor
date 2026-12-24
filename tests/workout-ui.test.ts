@@ -29,9 +29,11 @@ test("the local workout preview can reach and finish the review flow without Goo
 test("an active workout can add and restore extra rounds up to six sets", async () => {
   const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const route = await readFile(new URL("../app/api/workouts/route.ts", import.meta.url), "utf8");
+  const entry = await readFile(new URL("../app/WorkoutEntry.tsx", import.meta.url), "utf8");
 
-  assert.match(source, /className="add-round"[^>]*>\+<\/button>/);
-  assert.match(source, /visibleSetCount<MAX_SETS_PER_EXERCISE/);
+  assert.match(entry, /setCount < MAX_SETS_PER_EXERCISE && <button/);
+  assert.match(entry, /className="add-round" onClick=\{props\.add\}/);
+  assert.match(source, /visibleSetCount>=MAX_SETS_PER_EXERCISE/);
   assert.match(source, /matchingDraft\.setNumber<=MAX_SETS_PER_EXERCISE/);
   assert.match(route, /payload\.setNumber > MAX_SETS_PER_EXERCISE/);
 });
@@ -100,11 +102,11 @@ test("mobile PDF import keeps controls compact without clipping errors or disclo
   assert.doesNotMatch(styles,/\.site-shell\.view-import\{[^}]*overflow:hidden/);
 });
 
-test("all four tabs use one stable header, account row and content start",async()=>{
+test("all four tabs use one stable header and a shared account menu",async()=>{
   const source=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
   const styles=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
   assert.match(source,/const isSectionView=view!=="workout" && view!=="summary"/);
-  assert.equal((source.match(/className="google-status section-account"/g)||[]).length,1);
+  assert.equal((source.match(/className="account-menu"/g)||[]).length,1);
   assert.equal((source.match(/className="google-status"/g)||[]).length,0);
   assert.match(source,/function selectSection\(next:SectionView\)\{\s*window.scrollTo\(0,0\)/);
   assert.match(styles,/\.section-shell \.top-tabs\{margin:8px 0 0\}/);
