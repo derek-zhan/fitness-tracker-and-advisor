@@ -1,3 +1,4 @@
+import { isApprovedAccount } from "./approved-accounts";
 import { eq } from "drizzle-orm";
 import { getDb } from "../db";
 import { googleConnections } from "../db/schema";
@@ -49,5 +50,8 @@ export async function allowedConnectionForRequest(request: Request) {
   const db = getDb();
   const [connection] = await db.select().from(googleConnections).where(eq(googleConnections.deviceIdHash, deviceIdHash)).limit(1);
   if (!connection) return { deviceIdHash, connection: null, status: "disconnected" as const };
+  if (!await isApprovedAccount(connection.email)) {
+    return { deviceIdHash: null, connection: null, status: "not_allowed" as const };
+  }
   return { deviceIdHash, connection, status: "connected" as const };
 }

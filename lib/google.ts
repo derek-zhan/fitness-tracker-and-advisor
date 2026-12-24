@@ -1,3 +1,5 @@
+import { isApprovedAccount } from "./approved-accounts";
+import { hasWorkoutScopes } from "./google-access";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { getDb } from "../db";
@@ -62,15 +64,16 @@ export class GoogleReauthorizationRequiredError extends Error {}
 export async function accessTokenForDevice(deviceIdHash: string) {
   const db = getDb();
   const [connection] = await db.select().from(googleConnections).where(eq(googleConnections.deviceIdHash, deviceIdHash)).limit(1);
-  if (!connection) return null;
+  if (!connection || !await isApprovedAccount(connection.email)) return null;
   const refreshToken = await decryptToken(connection.encryptedRefreshToken);
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: googleClientId(), client_secret: googleClientSecret(), refresh_token: refreshToken, grant_type: "refresh_token" }),
   });
-  const data = await response.json() as { access_token?: string; error_description?: string };
+  const data = await response.json() as { access_token?: string; scope?: string; error_description?: string };
   if (!response.ok || !data.access_token) throw new GoogleReauthorizationRequiredError(data.error_description || "Google authorization expired");
+  if (data.scope !== undefined && !hasWorkoutScopes(data.scope)) throw new GoogleReauthorizationRequiredError("Reconnect Google Drive and Sheets");
   return data.access_token;
 }
 

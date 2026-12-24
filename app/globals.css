@@ -222,3 +222,15 @@
   .view-home.program-weekly7 .start-actions{width:100%;gap:7px}
   .view-home.program-weekly7 .start-actions button{flex:1;min-width:0;padding:11px 9px;font-size:11px}
 }
+
+.sign-in .legal-card,.access-panel{max-width:580px;margin:clamp(28px,10vh,100px) auto}
+.sign-in h1{font-size:clamp(36px,6vw,54px)}
+.sign-in p:not(.kicker),.access-panel p{color:#c4b7b7;line-height:1.6;margin:16px 0}
+.sign-in .primary-action{margin-top:12px;text-decoration:none}
+.access-panel{margin:16px auto;color:#eee;font-size:14px}
+.access-panel summary{cursor:pointer;color:#ff8787;text-align:right;padding:10px 0}
+.access-panel form,.access-panel>div{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.access-panel input,.access-panel button{font:inherit;color:inherit;background:#191919;border:1px solid #544545;padding:12px;border-radius:10px}
+.access-panel input{flex:1;min-width:0;font-size:16px}
+.access-panel button{cursor:pointer;color:#ff9292;flex-shrink:0}
+.access-panel [role=alert],.sign-in [role=alert]{color:#ff9292}

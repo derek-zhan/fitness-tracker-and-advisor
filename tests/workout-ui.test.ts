@@ -45,7 +45,7 @@ test("home offers a labeled daily weight check-in dialog", async () => {
   assert.doesNotMatch(source, /\(view==="home"\|\|view==="checkin"\)&&weightCheckInState==="ready"/);
   assert.match(source, /role="dialog" aria-modal="true"/);
   assert.match(source, /type="number" inputMode="decimal" min="0\.1" step="0\.1"/);
-  assert.match(source, /fetch\("\/api\/weight-check-in"/);
+  assert.match(source, /protectedFetch\("\/api\/weight-check-in"/);
 });
 
 test("home highlights the workout matching the visitor's current weekday", async () => {
@@ -59,7 +59,7 @@ test("home highlights the workout matching the visitor's current weekday", async
   assert.match(styles, /\.program-weekly7 \.day-card\.current-day\{/);
 });
 
-test("public users can import a PDF into an automatically managed Forge folder", async () => {
+test("approved users can import a PDF into an automatically managed Forge folder", async () => {
   const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const statusRoute = await readFile(new URL("../app/api/google/status/route.ts", import.meta.url), "utf8");
 
@@ -73,7 +73,7 @@ test("public users can import a PDF into an automatically managed Forge folder",
   assert.match(source, /Saved automatically in Google Drive/);
   assert.match(source, /reuses your root Forge folder, or creates it when missing/);
   assert.doesNotMatch(source, /Google Picker/);
-  assert.match(source, /fetch\("\/api\/workouts\/import"/);
+  assert.match(source, /protectedFetch\("\/api\/workouts\/import"/);
   assert.match(source, /Open workout folder/);
   assert.match(source, /warnings\.slice\(0,8\)/);
 });

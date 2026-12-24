@@ -32,9 +32,10 @@ test("device cookie remains server-only and OAuth state is device-bound", async 
   const callback = await readFile(new URL("../app/api/google/callback/route.ts", import.meta.url), "utf8");
   assert.match(deviceAuth, /HttpOnly; SameSite=Lax/);
   assert.match(deviceAuth, /SHA-256/);
-  assert.match(authorize, /deviceIdHash/);
+  assert.match(authorize, /newDeviceId\(\)/);
   assert.match(callback, /state\.deviceIdHash !== await hashDeviceId\(deviceId\)/);
   assert.match(callback, /email_verified !== true/);
-  assert.doesNotMatch(deviceAuth, /ALLOWED_GOOGLE_EMAILS|isAllowedGoogleEmail/);
-  assert.doesNotMatch(callback, /ALLOWED_GOOGLE_EMAILS|isGoogleEmailAllowed|not_allowed/);
+  assert.match(deviceAuth, /isApprovedAccount\(connection.email\)/);
+  assert.match(callback, /isApprovedAccount\(email\)/);
+  assert.match(callback, /email !== state.expectedEmail/);
 });
