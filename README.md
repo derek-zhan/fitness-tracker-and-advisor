@@ -74,7 +74,7 @@ OPENAI_API_KEY
 OPENAI_WORKOUT_IMPORT_MODEL
 ```
 
-The encryption key must be a base64-encoded AES key. `OPENAI_WORKOUT_IMPORT_MODEL` defaults to `gpt-6.3-astra`. The Google OAuth client also needs the app's `/api/google/callback` URL registered as an authorized redirect URI. Keep the Site visitor list private. Apply the Drizzle migrations through 0004_google_access before enabling sign-in. The existing owner account is always approved. After signing in, open **Manage access** to add exact Google addresses or remove them and disconnect their saved devices. Site invitations and Google OAuth test users are managed separately. Adding an address here sends no invitation.
+The encryption key must be a base64-encoded AES key. `OPENAI_WORKOUT_IMPORT_MODEL` defaults to `gpt-6.3-astra`. The Google OAuth client also needs the app's `/api/google/callback` URL registered as an authorized redirect URI. Keep the Site visitor list private. Apply the Drizzle migrations through 0004_google_access before enabling sign-in. The existing owner account is always approved. After signing in, open the **Owner** tab after **Check-in** to add exact Google addresses or remove them and disconnect their saved devices. Site invitations and Google OAuth test users are managed separately. Adding an address here sends no invitation.
 
 Forge first requests identity and verified email. Only approved accounts proceed to Drive and Sheets consent. The same email must complete both steps. The privacy page is outside this Google check, but Site hosting permissions still apply to every path.
 
