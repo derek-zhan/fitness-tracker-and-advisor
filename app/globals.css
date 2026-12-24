@@ -115,6 +115,17 @@
 @media(max-width:760px){.hero-kicker-row{gap:8px}.hero-kicker-row .kicker{min-width:0}.hero-kicker-row .weight-checkin-button{min-height:34px;padding:5px 8px;font-size:11px}.hero-kicker-row .weight-checkin-button span{font-size:14px}}
 @media(max-width:350px){.view-home .wordmark>span:last-child{display:none}.weight-checkin-button{font-size:11px;padding-inline:7px}.header-actions{gap:5px}}
 
+/* Keep section tabs anchored while view-specific header actions change. */
+.top-tabs{position:absolute;left:50%;transform:translateX(-50%)}
+@media(min-width:761px){.app-header{position:relative}}
+@media(max-width:760px){
+  .app-header .wordmark>span:last-child{display:none}
+  .site-shell.view-home{grid-template-rows:62px minmax(0,1fr)}
+  .view-home .app-header{height:62px}
+  .app-header .top-tabs{width:min(200px,calc(100% - 140px));gap:3px}
+  .app-header .top-tabs button{flex:1 1 0;min-width:0;padding:7px 4px;font-size:10px;white-space:nowrap}
+}
+
 /* Keep final-session controls visible and contain long sheet-provided copy. */
 .finish-view,.finish-view .workout-titlebar>div:first-child,.finish-card,.cardio-block,.notes-block,.cardio-check span{min-width:0}
 .finish-view .workout-title-actions{position:relative;z-index:2;flex:0 0 auto}
