@@ -251,3 +251,34 @@
 .access-panel button{cursor:pointer;color:#ff9292;flex-shrink:0}
 .access-panel [role=alert],.sign-in [role=alert]{color:#ff9292}
 .legal-card section p + p{margin-top:14px}
+
+/* Compact import screen: keep the picker, consent notice and conversion action
+   in view on a phone, but allow scrolling for errors and larger text settings. */
+@media(max-width:760px){
+  .view-import .app-header{height:52px}
+  .view-import .top-tabs{margin-top:8px}
+  .import-view{padding:16px 0 8px}
+  .import-heading .kicker{margin:0;font-size:11px;line-height:1.3}
+  .import-heading h1{margin:7px 0 9px;font-size:clamp(32px,9vw,38px);line-height:1}
+  .import-heading>p:last-child{font-size:14px;line-height:1.4}
+  .import-view>.google-status{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:2px 8px;width:100%;margin:12px 0;padding:7px 10px;border-radius:12px}
+  .import-view>.google-status .green-dot{grid-column:1;grid-row:1}
+  .import-view>.google-status b{grid-column:2;grid-row:1;font-size:13px}
+  .import-view>.google-status small{grid-column:2;grid-row:2;font-size:11px}
+  .import-view>.google-status button{grid-column:3;grid-row:1/3;min-height:44px;font-size:12px}
+  .import-card{margin-top:12px;padding:14px;border-radius:16px}
+  .import-step{gap:9px;margin:0 0 10px}
+  .import-step>span{flex-basis:28px;width:28px;height:28px}
+  .import-step b{font-size:16px}
+  .import-step small{margin-top:2px;font-size:12px}
+  .pdf-drop{min-height:90px;margin-bottom:10px;padding:12px;border-radius:12px;overflow-wrap:anywhere}
+  .pdf-drop strong{font-size:17px}
+  .pdf-drop small{margin-top:4px;font-size:12px;line-height:1.35}
+  .automatic-folder{gap:10px;padding:10px;border-radius:12px}
+  .automatic-folder>span{flex-basis:32px;width:32px;height:32px}
+  .automatic-folder b{font-size:14px;line-height:1.3}
+  .automatic-folder small{font-size:12px;line-height:1.35}
+  .convert-button{min-height:48px;margin-top:12px;padding:10px;font-size:15px}
+  .import-disclosure{margin:8px 0 0;font-size:12px;line-height:1.35;color:var(--muted)}
+  .view-import .site-footer{margin-top:0;padding:8px 0 max(8px,env(safe-area-inset-bottom));font-size:11px}
+}

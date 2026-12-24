@@ -88,3 +88,12 @@ test("approved users can import a PDF into an automatically managed Forge folder
   assert.match(source, /Open workout folder/);
   assert.match(source, /warnings\.slice\(0,8\)/);
 });
+
+test("mobile PDF import keeps controls compact without clipping errors or disclosure",async()=>{
+  const styles=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
+  assert.match(styles,/\.view-import \.app-header\{height:52px\}/);
+  assert.match(styles,/\.pdf-drop\{min-height:90px;margin-bottom:10px/);
+  assert.match(styles,/\.convert-button\{min-height:48px;margin-top:12px/);
+  assert.match(styles,/\.import-disclosure\{margin:8px 0 0;font-size:12px/);
+  assert.doesNotMatch(styles,/\.site-shell\.view-import\{[^}]*overflow:hidden/);
+});
