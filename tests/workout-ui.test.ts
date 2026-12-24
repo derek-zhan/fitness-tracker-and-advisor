@@ -81,8 +81,10 @@ test("approved users can import a PDF into an automatically managed Forge folder
   assert.match(statusRoute, /hasForgeDriveFolder\(accessToken\)/);
   assert.match(statusRoute, /hasForgeFolder/);
   assert.match(source, /accept="application\/pdf,\.pdf"/);
-  assert.match(source, /Saved to Google Drive/);
-  assert.match(source, /Forge \/ workout folder · created automatically/);
+  assert.doesNotMatch(source, /className="automatic-folder"/);
+  assert.match(source, /Original saved in Drive/);
+  const importRoute=await readFile(new URL("../app/api/workouts/import/route.ts",import.meta.url),"utf8");
+  assert.match(importRoute,/await uploadSourcePdf\(accessToken,createdFolder.id,sourceName,bytes\)/);
   assert.doesNotMatch(source, /Google Picker/);
   assert.match(source, /protectedFetch\("\/api\/workouts\/import"/);
   assert.match(source, /Open workout folder/);
@@ -111,4 +113,29 @@ test("all four tabs use one stable header, account row and content start",async(
   assert.match(styles,/\.site-shell\.section-shell\{max-width:920px;width:100%;margin-inline:auto\}/);
   assert.doesNotMatch(styles,/\.view-(?:home|import|checkin|owner) \.app-header\{/);
   assert.doesNotMatch(styles,/\.view-(?:home|import|checkin|owner) \.top-tabs\{/);
+});
+
+test("workout results preserve the metrics and actions in a compact mobile layout",async()=>{
+  const source=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const styles=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
+  assert.match(source,/view==="summary"&&workout&&<section className="summary-view"[^]*WORKING SETS[^]*TRAINING VOLUME[^]*VS. LAST TIME[^]*DURATION/);
+  assert.match(source,/Open workout sheet[^]*Back to workouts/);
+  assert.match(styles,/\.view-summary \.summary-view\{padding:16px 0 8px\}/);
+  assert.match(styles,/\.view-summary \.summary-actions \.primary-action\{min-height:48px/);
+  assert.doesNotMatch(styles,/\.view-summary[^{}]*\{[^}]*overflow:hidden/);
+});
+
+test("rest timer lives in the workout header and can be repeatedly reset without blocking exercise navigation",async()=>{
+  const source=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
+  const styles=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
+  assert.match(source,/<header className="app-header"[^]*className="header-rest-timer"[^]*<\/header>/);
+  assert.match(source,/onClick=\{\(\)=>startRest\(30\)\}/);
+  assert.match(source,/onClick=\{\(\)=>startRest\(60\)\}/);
+  assert.match(source,/function startRest\(seconds:number\)\{restEndsAt.current=currentTime\(\)\+seconds\*1000;setRestComplete\(false\);setRestLeft\(seconds\);setResting\(true\)/);
+  assert.doesNotMatch(source,/disabled=\{restLeft/);
+  assert.match(source,/stage==="exercise"&&\(resting\|\|restComplete\)\?<div className="header-rest-timer"/);
+  assert.doesNotMatch(source,/className="timer-sheet"|window.alert\("Rest complete/);
+  assert.doesNotMatch(styles,/\.header-rest-timer[^{}]*\{[^}]*position:(fixed|absolute)/);
+  assert.match(styles,/\.header-rest-timer button\{[^}]*min-height:44px/);
+  assert.match(source,/function goToExercise\(index:number[^]*?selectSet\(targetSet,index,sessionLogs\)/);
 });
