@@ -48,6 +48,15 @@ test("home offers a labeled daily weight check-in dialog", async () => {
   assert.match(source, /protectedFetch\("\/api\/weight-check-in"/);
 });
 
+test("top-level tabs stay centered across responsive views", async () => {
+  const styles=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
+  assert.match(styles,/\.top-tabs\{position:absolute;left:50%;transform:translateX\(-50%\)\}/);
+  assert.match(styles,/\.site-shell\.view-home\{grid-template-rows:62px minmax\(0,1fr\)\}/);
+  assert.match(styles,/\.view-home \.app-header\{height:62px\}/);
+  assert.match(styles,/\.app-header \.top-tabs\{width:min\(200px,calc\(100% - 140px\)\);gap:3px\}/);
+  assert.match(styles,/\.app-header \.top-tabs button\{flex:1 1 0;min-width:0;/);
+});
+
 test("home highlights the workout matching the visitor's current weekday", async () => {
   const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   const styles = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
