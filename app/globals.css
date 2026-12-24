@@ -343,10 +343,8 @@ html{scrollbar-gutter:stable both-edges}
 .rest-countdown strong{display:block;color:var(--acid);font:800 20px/1.1 Manrope;font-variant-numeric:tabular-nums}
 .header-rest-timer .rest-options{display:flex;gap:4px}
 .header-rest-timer button{min-width:40px;min-height:44px;padding:5px 7px;color:var(--ink);background:#211414;border:1px solid #593131;border-radius:9px;font-size:12px;font-weight:800}
-.header-rest-timer button:disabled{opacity:.45;cursor:default}
 .header-rest-timer .skip-rest{color:#ffaaaa}
 .header-rest-timer button:focus-visible{outline:2px solid var(--acid);outline-offset:2px}
-.rest-done{color:var(--acid);font-size:13px;font-weight:800}
 @media(max-width:760px){
   .header-rest-timer{gap:4px}
   .header-rest-timer button{padding-inline:4px}

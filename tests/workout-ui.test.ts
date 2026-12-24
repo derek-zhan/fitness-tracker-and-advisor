@@ -125,13 +125,15 @@ test("workout results preserve the metrics and actions in a compact mobile layou
   assert.doesNotMatch(styles,/\.view-summary[^{}]*\{[^}]*overflow:hidden/);
 });
 
-test("rest timer lives in the workout header and can be shortened without blocking exercise navigation",async()=>{
+test("rest timer lives in the workout header and can be repeatedly reset without blocking exercise navigation",async()=>{
   const source=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
   const styles=await readFile(new URL("../app/globals.css",import.meta.url),"utf8");
   assert.match(source,/<header className="app-header"[^]*className="header-rest-timer"[^]*<\/header>/);
-  assert.match(source,/onClick=\{\(\)=>shortenRest\(30\)\}/);
-  assert.match(source,/onClick=\{\(\)=>shortenRest\(60\)\}/);
-  assert.match(source,/restEndsAt.current=Math.min\(restEndsAt.current,now\+seconds\*1000\)/);
+  assert.match(source,/onClick=\{\(\)=>startRest\(30\)\}/);
+  assert.match(source,/onClick=\{\(\)=>startRest\(60\)\}/);
+  assert.match(source,/function startRest\(seconds:number\)\{restEndsAt.current=currentTime\(\)\+seconds\*1000;setRestComplete\(false\);setRestLeft\(seconds\);setResting\(true\)/);
+  assert.doesNotMatch(source,/disabled=\{restLeft/);
+  assert.match(source,/stage==="exercise"&&\(resting\|\|restComplete\)\?<div className="header-rest-timer"/);
   assert.doesNotMatch(source,/className="timer-sheet"|window.alert\("Rest complete/);
   assert.doesNotMatch(styles,/\.header-rest-timer[^{}]*\{[^}]*position:(fixed|absolute)/);
   assert.match(styles,/\.header-rest-timer button\{[^}]*min-height:44px/);
